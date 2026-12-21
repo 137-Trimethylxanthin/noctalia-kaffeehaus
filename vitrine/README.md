@@ -15,6 +15,8 @@ IPC call you can bind to your laptop's display key.
 | Layout | What it does |
 | --- | --- |
 | Extend | External screen gets its own workspaces |
+| Extend left | The same, with the external screen to the left of the built-in one |
+| Extend right | The same, with the external screen to the right of the built-in one |
 | Duplicate | External screen shows a copy of the built-in one (Hyprland) |
 | External only | Built-in screen off |
 | Laptop only | External screen off |
@@ -53,7 +55,7 @@ your display-key bind at `vitrine:control`. The launcher prefix is now
 
 ## Usage
 
-Open the launcher and type `/display`. Four rows appear; the one you are on is
+Open the launcher and type `/display`. Six layout rows and a Rotate row appear; the one you are on is
 marked **Active**, and picking another switches to it straight away. Typing
 filters on the visible name and on the internal id, so both `duplicate` and
 `mirror` land on the same row.
@@ -96,16 +98,30 @@ binds {
 
 ## IPC
 
-The `control` service takes two events:
+The `control` service takes three events:
 
 ```sh
 noctalia msg plugin 137-trimethylxanthin/vitrine:control all cycle
 noctalia msg plugin 137-trimethylxanthin/vitrine:control all set mirror
+noctalia msg plugin 137-trimethylxanthin/vitrine:control all rotate
 ```
 
 `cycle` advances extend → duplicate → external only → laptop only → extend,
 skipping the layouts that are not possible right now. `set` takes one of
-`extend`, `mirror`, `external` or `internal`.
+`extend`, `extend-left`, `extend-right`, `mirror`, `external` or `internal`.
+
+**Extend left** and **Extend right** put the external screens in a row, top
+edges aligned, on that side of the built-in one. They are not in the cycle,
+which stays the four Win+P layouts; plain **Extend** brings back whichever
+side you used last. When Extend is on, the row for the side it is on is
+marked **Active** too.
+
+**Rotate external** (row, or the `rotate` event) turns every external screen that
+is on a quarter turn clockwise; four presses bring it back. In Extend left or
+right the screens are laid out again on that side, since a turned screen is as
+wide as it was tall. It needs the external screen on and not duplicating, and
+Extend remembers the rotation like the rest of the layout. A config reload
+(`hyprctl reload`) puts back whatever rotation your own config sets.
 
 ## Notes
 

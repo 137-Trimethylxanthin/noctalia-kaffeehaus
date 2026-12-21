@@ -6,6 +6,8 @@
   "lid-closed": "The lid is closed, so the built-in screen stays off",
   "no-mirror": "Duplicate needs Hyprland: other compositors cannot mirror a screen",
   "not-up": "The external screen did not come on, so the built-in one stays on",
+  "rotate-off": "Switch the external screen on first, then rotate it",
+  "rotate-mirror": "A duplicated screen turns with the one it copies",
   "unavailable": {
     "title": "No display control here",
     "subtitle": "Vitrine needs Hyprland, or uv and a compositor with wlr-output-management"
@@ -14,6 +16,14 @@
     "extend": {
       "title": "Extend",
       "subtitle": "External screen gets its own workspaces"
+    },
+    "extend-left": {
+      "title": "Extend left",
+      "subtitle": "External screen to the left of the built-in one"
+    },
+    "extend-right": {
+      "title": "Extend right",
+      "subtitle": "External screen to the right of the built-in one"
     },
     "mirror": {
       "title": "Duplicate",
@@ -26,6 +36,10 @@
     "internal": {
       "title": "Laptop only",
       "subtitle": "External screen off"
+    },
+    "rotate": {
+      "title": "Rotate external",
+      "subtitle": "Turn the external screen a quarter turn clockwise"
     }
   }
 }

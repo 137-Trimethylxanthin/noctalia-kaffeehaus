@@ -7,6 +7,8 @@
 --
 --   noctalia msg plugin 137-trimethylxanthin/vitrine:control all cycle
 --   noctalia msg plugin 137-trimethylxanthin/vitrine:control all set mirror
+--   noctalia msg plugin 137-trimethylxanthin/vitrine:control all set extend-left
+--   noctalia msg plugin 137-trimethylxanthin/vitrine:control all rotate
 --
 -- Two backends: Hyprland through hyprctl (the only one with real mirroring),
 -- and the standard wlr-output-management protocol for every other
@@ -131,15 +133,18 @@ end
 local function publish(info, reason)
   local c = caps(info)
   local allowed = {}
-  for _, mode in ipairs(core.MODES) do
+  for _, mode in ipairs(core.ALL_MODES) do
     local ok, why = core.allowed(mode, c)
     allowed[mode] = if ok then true else why
   end
+  local canTurn, whyNot = core.canRotate(info, c)
+  allowed.rotate = if canTurn then true else whyNot
   noctalia.state.set("status", {
     available = info ~= nil,
     reason = reason,
     backend = backend and backend.name or nil,
     mode = info and info.mode or nil,
+    side = info and info.side or nil,
     external = c.external,
     allowed = allowed,
     lidClosed = c.lidClosed,
@@ -203,6 +208,8 @@ local function announce(mode, ok, reason)
     noctalia.notify(noctalia.tr("title"), noctalia.tr("lid-closed"))
   elseif reason == "no-mirror" then
     noctalia.notify(noctalia.tr("title"), noctalia.tr("no-mirror"))
+  elseif reason == "rotate-off" or reason == "rotate-mirror" then
+    noctalia.notify(noctalia.tr("title"), noctalia.tr(reason))
   elseif reason == "not-up" then
     noctalia.notifyError(noctalia.tr("title"), noctalia.tr("not-up"))
   elseif reason == "no-backend" then
@@ -298,7 +305,13 @@ local function switch(mode)
       switching = false
       return announce(mode, false, "failed")
     end
-    local planned, steps, reason = pcall(core.plan, mode, info, memory, caps(info))
+    -- "rotate" is no layout: it turns the external screens a quarter turn.
+    local planned, steps, reason
+    if mode == "rotate" then
+      planned, steps, reason = pcall(core.rotate, info, caps(info))
+    else
+      planned, steps, reason = pcall(core.plan, mode, info, memory, caps(info))
+    end
     if not planned then
       switching = false
       noctalia.log("vitrine: could not plan " .. mode .. ": " .. tostring(steps))
@@ -347,11 +360,13 @@ local function handle(request)
   if request.op == "cycle" then
     cycle()
   elseif request.op == "set" and type(request.mode) == "string" then
-    for _, mode in ipairs(core.MODES) do
+    for _, mode in ipairs(core.ALL_MODES) do
       if mode == request.mode then
         return switch(mode)
       end
     end
+  elseif request.op == "rotate" then
+    switch("rotate")
   elseif request.op == "refresh" then
     read()
   end
@@ -362,8 +377,10 @@ noctalia.state.watch("request", handle)
 function onIpc(event, payload)
   if event == "cycle" then
     cycle()
+  elseif event == "rotate" then
+    switch("rotate")
   elseif event == "set" and type(payload) == "string" then
-    for _, mode in ipairs(core.MODES) do
+    for _, mode in ipairs(core.ALL_MODES) do
       if mode == payload then
         return switch(mode)
       end

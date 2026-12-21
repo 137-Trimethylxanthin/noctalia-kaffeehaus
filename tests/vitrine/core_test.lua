@@ -120,6 +120,35 @@ local projector = head("DP-7", false, { description = "Beamer XYZ" })
 steps = core.plan("extend", core.classify({ panel, projector }), { extend = mine }, { external = 1 })
 check("a different screen on the same port starts fresh", steps.fallback == true and steps[1][2].mode == "preferred")
 
+print("== extend left and right ==")
+check("external to the right: side right", core.classify({ panel, acer }).side == "right")
+check("external to the left: side left", core.classify({ panel, head("DP-7", true, { x = -1920 }) }).side == "left")
+check("external above: no side", core.classify({ panel, head("DP-7", true, { y = -1080 }) }).side == nil)
+check("lid closed: no extend left", select(2, core.allowed("extend-left", { lidClosed = true, external = 1 })) == "lid-closed")
+check("nothing attached: no extend right", select(2, core.allowed("extend-right", { external = 0 })) == "no-external")
+steps = core.plan("extend-left", core.classify({ panel, wide, plain }), {}, { external = 2 })
+check("extend left: externals from 0, panel after them", #steps == 1 and steps[1][2].x == 0 and steps[1][3].x == 3440
+  and steps[1][1].name == "eDP-1" and steps[1][1].x == 3440 + 1920 and steps[1][1].enabled, steps[1][1].x)
+steps = core.plan("extend-right", core.classify({ panel, head("DP-7", true, { x = -1920, y = 200 }) }), {}, { external = 1 })
+check("extend right: panel at 0, an external that is on moves after it", steps[1][1].x == 0 and steps[1][2].x == 2048
+  and steps[1][2].y == 0 and type(steps[1][2].mode) == "table", steps[1][2].x)
+steps = core.plan("extend-left", core.classify({ head("eDP-1", false), acer }), { internal = core.record(panel) }, { external = 1 })
+check("extend left from external only: the panel comes back as it was", steps[1][1].enabled and steps[1][1].scale == 1.25 and steps[1][1].x == 1920)
+
+print("== rotate ==")
+check("quarter turns", core.nextTransform(0) == 1 and core.nextTransform(3) == 0 and core.nextTransform(7) == 4 and core.nextTransform(nil) == 1)
+local proj = head("HDMI-A-1", true, { width = 2560, height = 1440, x = 0 })
+local leftInfo = core.classify({ head("eDP-1", true, { width = 2560, height = 1600, scale = 1.25, x = 2560 }), proj })
+check("projector left of the panel", leftInfo.side == "left")
+steps = core.rotate(leftInfo, { external = 1 })
+check("rotate: projector turned, panel moved to its new right edge", steps[1][2].transform == 1 and steps[1][2].x == 0
+  and steps[1][1].x == 1440 and type(steps[1][2].mode) == "table" and steps[1][2].mode.width == 2560, steps[1][1].x)
+steps = core.rotate(core.classify({ head("eDP-1", false), head("DP-7", true, { transform = 3 }) }), { external = 1 })
+check("rotate in external only: just the turn", #steps[1] == 1 and steps[1][1].transform == 0 and steps[1][1].name == "DP-7")
+check("rotate refused with the external off", select(2, core.rotate(core.classify({ panel, head("DP-7", false) }), { external = 1 })) == "rotate-off")
+check("rotate refused while duplicating", select(2, core.canRotate(core.classify({ panel, head("DP-7", true, { mirrorOf = "eDP-1" }) }), { external = 1 })) == "rotate-mirror")
+check("rotate refused with nothing attached", select(2, core.canRotate(core.classify({ panel }), { external = 0 })) == "no-external")
+
 print("== hyprland ==")
 local monitors = {
   { id = 0, name = "eDP-1", description = "California Institute of Technology 0x160", make = "California Institute of Technology",

@@ -19,7 +19,15 @@
 
 local M = {}
 
+-- The display key cycles through these, like Win+P.
 M.MODES = { "extend", "mirror", "external", "internal" }
+-- Everything the launcher and `set` take: Extend with the external screens
+-- placed on one side of the panel, on top.
+M.ALL_MODES = { "extend", "extend-left", "extend-right", "mirror", "external", "internal" }
+
+local function isExtend(mode)
+  return mode == "extend" or mode == "extend-left" or mode == "extend-right"
+end
 
 -- Built-in panels. Everything else counts as an external screen.
 local INTERNAL_PREFIXES = { "eDP", "LVDS", "DSI" }
@@ -144,6 +152,25 @@ function M.classify(heads)
     info.mode = "mirror"
   else
     info.mode = "extend"
+    -- Which side of the panel the external screens are on, when they all
+    -- are on the same one: "left", "right" or nil.
+    local ix, iw = info.internal.x or 0, M.logicalSize(info.internal)
+    local left, right = 0, 0
+    for _, head in ipairs(info.external) do
+      if head.enabled == true then
+        local x = head.x or 0
+        if x + M.logicalSize(head) <= ix then
+          left += 1
+        elseif x >= ix + iw then
+          right += 1
+        end
+      end
+    end
+    if left == externalOn then
+      info.side = "left"
+    elseif right == externalOn then
+      info.side = "right"
+    end
   end
   return info
 end
@@ -255,13 +282,65 @@ function M.allowed(mode, caps)
   end
   -- With the lid closed the panel stays off: Extend and Duplicate would
   -- light it under the lid, Laptop only would leave nothing to look at.
-  if (mode == "internal" or mode == "mirror" or mode == "extend") and caps.lidClosed then
+  if (mode == "internal" or mode == "mirror" or isExtend(mode)) and caps.lidClosed then
     return false, "lid-closed"
   end
   if mode ~= "internal" and (caps.external or 0) == 0 then
     return false, "no-external"
   end
   return true
+end
+
+-- Whether the external screens can be rotated now: they must be on, and not
+-- mirroring (a mirror takes the picture of the screen it copies).
+function M.canRotate(info, caps)
+  caps = caps or {}
+  if (caps.external or 0) == 0 then
+    return false, "no-external"
+  end
+  if info == nil or (info.mode ~= "extend" and info.mode ~= "external") then
+    if info and info.mode == "mirror" then
+      return false, "rotate-mirror"
+    end
+    return false, "rotate-off"
+  end
+  return true
+end
+
+-- A quarter turn clockwise, keeping a flip: 0 -> 1 -> 2 -> 3 -> 0.
+function M.nextTransform(t)
+  t = t or 0
+  local flipped = t >= 4 and 4 or 0
+  return (t % 4 + 1) % 4 + flipped
+end
+
+-- The steps to turn every external screen that is on a quarter turn. When
+-- they sit on one side of the panel, they are laid out again on that side,
+-- since a turned screen is as wide as it was tall.
+function M.rotate(info, caps)
+  local ok, reason = M.canRotate(info, caps)
+  if not ok then
+    return nil, reason
+  end
+  local turned = {}
+  for _, head in ipairs(info.external) do
+    if head.enabled then
+      table.insert(turned, copy(head, { transform = M.nextTransform(head.transform) }))
+    else
+      table.insert(turned, head)
+    end
+  end
+  if info.mode == "extend" and info.side ~= nil then
+    return M.plan("extend-" .. info.side, copy(info, { external = turned }), {},
+      { mirror = caps.mirror, external = caps.external })
+  end
+  local configs = {}
+  for _, head in ipairs(turned) do
+    if head.enabled then
+      table.insert(configs, copy(M.record(head), { enabled = true, mirror = "" }))
+    end
+  end
+  return { configs }
 end
 
 -- The steps from what is on (`info`) to `mode`.
@@ -348,6 +427,30 @@ function M.plan(mode, info, remembered, caps)
     return { steps }
   end
 
+  local pw = M.logicalSize(panel and {
+    width = panel.mode.width, height = panel.mode.height, scale = panel.scale, transform = panel.transform,
+  } or internal)
+
+  -- Extend to one side: the external screens in a row at the top, on the
+  -- left or right of the panel. Everything starts at x = 0, so no position
+  -- goes negative.
+  if mode == "extend-left" or mode == "extend-right" then
+    local x = mode == "extend-right" and pw or 0
+    local others = {}
+    for _, head in ipairs(info.external) do
+      if head.enabled then
+        table.insert(others, keep(head, { x = x, y = 0 }))
+        x += M.logicalSize(head)
+      else
+        local cfg
+        cfg, x = switchOn(head, x)
+        table.insert(others, cfg)
+      end
+    end
+    local panelX = mode == "extend-right" and 0 or x
+    return { { panelOn({ mirror = "", x = panelX, y = 0 }), table.unpack(others) } }
+  end
+
   -- Extend: the layout that was on the last time extend was, if it covers
   -- these screens; otherwise the panel where it was and every external
   -- screen to its right, in a row.
@@ -397,9 +500,6 @@ function M.plan(mode, info, remembered, caps)
   local configs = { panelOn({ mirror = "" }) }
   local px = panel and panel.x or 0
   local py = panel and panel.y or 0
-  local pw = M.logicalSize(panel and {
-    width = panel.mode.width, height = panel.mode.height, scale = panel.scale, transform = panel.transform,
-  } or internal)
   local x = px + pw
   for _, head in ipairs(info.external) do
     if head.enabled then

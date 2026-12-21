@@ -5,9 +5,12 @@
 
 local ROWS = {
   { id = "extend",   glyph = "layout-columns" },
+  { id = "extend-left",  glyph = "layout-sidebar" },
+  { id = "extend-right", glyph = "layout-sidebar-right" },
   { id = "mirror",   glyph = "copy" },
   { id = "external", glyph = "device-desktop" },
   { id = "internal", glyph = "device-laptop" },
+  { id = "rotate",   glyph = "rotate-clockwise" },
 }
 
 local lastQuery = ""
@@ -26,6 +29,8 @@ local WHY = {
   ["no-external"] = "nothing-attached",
   ["lid-closed"] = "lid-closed",
   ["no-mirror"] = "no-mirror",
+  ["rotate-off"] = "rotate-off",
+  ["rotate-mirror"] = "rotate-mirror",
 }
 
 local function build(filter)
@@ -41,7 +46,7 @@ local function build(filter)
     if matches(row, filter) then
       local subtitle = noctalia.tr("mode." .. row.id .. ".subtitle")
       local allowed = status.allowed and status.allowed[row.id]
-      if row.id == status.mode then
+      if row.id == status.mode or (status.mode == "extend" and status.side ~= nil and row.id == "extend-" .. status.side) then
         subtitle = noctalia.tr("active") .. "  ·  " .. subtitle
       elseif allowed ~= true and WHY[allowed] then
         subtitle = noctalia.tr(WHY[allowed])
@@ -76,6 +81,9 @@ end
 function onActivate(id)
   if id == "" then
     return
+  end
+  if id == "rotate" then
+    return noctalia.state.set("request", { op = "rotate", n = noctalia.nowMs() })
   end
   noctalia.state.set("request", { op = "set", mode = id, n = noctalia.nowMs() })
 end

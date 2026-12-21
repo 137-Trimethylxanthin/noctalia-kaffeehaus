@@ -6,6 +6,8 @@
   "lid-closed": "Der Deckel ist zu, also bleibt der eingebaute Bildschirm aus",
   "no-mirror": "Duplizieren braucht Hyprland: andere Compositors können keinen Bildschirm spiegeln",
   "not-up": "Der externe Bildschirm ist nicht angegangen, also bleibt der eingebaute an",
+  "rotate-off": "Erst den externen Bildschirm einschalten, dann drehen",
+  "rotate-mirror": "Ein duplizierter Bildschirm dreht sich mit dem, den er kopiert",
   "unavailable": {
     "title": "Hier keine Bildschirmsteuerung",
     "subtitle": "Vitrine braucht Hyprland, oder uv und einen Compositor mit wlr-output-management"
@@ -14,6 +16,14 @@
     "extend": {
       "title": "Erweitern",
       "subtitle": "Der externe Bildschirm bekommt eigene Arbeitsflächen"
+    },
+    "extend-left": {
+      "title": "Links erweitern",
+      "subtitle": "Der externe Bildschirm links vom eingebauten"
+    },
+    "extend-right": {
+      "title": "Rechts erweitern",
+      "subtitle": "Der externe Bildschirm rechts vom eingebauten"
     },
     "mirror": {
       "title": "Duplizieren",
@@ -26,6 +36,10 @@
     "internal": {
       "title": "Nur Laptop",
       "subtitle": "Externer Bildschirm aus"
+    },
+    "rotate": {
+      "title": "Extern drehen",
+      "subtitle": "Den externen Bildschirm um eine Vierteldrehung im Uhrzeigersinn drehen"
     }
   }
 }
