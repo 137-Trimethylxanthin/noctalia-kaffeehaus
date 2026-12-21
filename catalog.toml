@@ -69,13 +69,13 @@ tags = ["shortcut", "service", "focus", "notifications", "accessibility"]
 [[plugin]]
 id = "137-trimethylxanthin/vitrine"
 name = "Vitrine"
-version = "1.0.1"
-updated_at = 1790349665
+version = "1.1.0"
+updated_at = 1797854718
 added_at = 1790271919
 author = "137-trimethylxanthin"
 license = "MIT"
 icon = "devices"
-description = "A Win+P display switcher: extend, duplicate, external only and laptop only, from the launcher, a tile or one key. Any compositor with wlr-output-management; duplicate on Hyprland."
+description = "A Win+P display switcher: extend (left or right), duplicate, external only and laptop only, from the launcher, a tile or one key. Any compositor with wlr-output-management; duplicate on Hyprland."
 deprecated = false
 plugin_api = 24
 tags = ["launcher", "shortcut", "service", "hardware", "display"]
